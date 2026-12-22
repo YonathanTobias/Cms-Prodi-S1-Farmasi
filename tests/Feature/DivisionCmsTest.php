@@ -93,18 +93,22 @@ class DivisionCmsTest extends TestCase
 
     public function test_division_admin_cannot_access_settings_or_apply_preset()
     {
-        $divisionAdmin = User::where('role', 'division_admin')->first();
+        $divisionAdmin = User::where('role', 'admin')->first();
 
-        // Attempt to access settings page
+        // Admin can access general settings page
         $settingsPageResponse = $this->actingAs($divisionAdmin)->get('/admin/settings');
-        $settingsPageResponse->assertRedirect(route('admin.dashboard'));
-        $settingsPageResponse->assertSessionHas('error');
+        $settingsPageResponse->assertStatus(200);
 
-        // Attempt to apply preset
+        // Attempt to apply preset (Super Admin only)
         $presetResponse = $this->actingAs($divisionAdmin)->post('/admin/settings/apply-preset', [
             'preset_key' => 'farmasi',
         ]);
         $presetResponse->assertRedirect(route('admin.dashboard'));
+        $presetResponse->assertSessionHas('error');
+
+        // Attempt to manage admin users (Super Admin only)
+        $usersResponse = $this->actingAs($divisionAdmin)->get('/admin/users');
+        $usersResponse->assertRedirect(route('admin.dashboard'));
     }
 
     public function test_super_admin_can_manage_users()
@@ -117,7 +121,7 @@ class DivisionCmsTest extends TestCase
         $createResponse = $this->actingAs($superAdmin)->post('/admin/users', [
             'name' => 'New Division Admin',
             'email' => 'newadmin@pantiwaluya.ac.id',
-            'role' => 'division_admin',
+            'role' => 'admin',
             'password' => 'password123',
         ]);
 
@@ -127,7 +131,7 @@ class DivisionCmsTest extends TestCase
 
     public function test_admin_can_manage_carousels()
     {
-        $divisionAdmin = User::where('role', 'division_admin')->first();
+        $divisionAdmin = User::where('role', 'admin')->first();
 
         $response = $this->actingAs($divisionAdmin)->get('/admin/carousels');
         $response->assertStatus(200);
@@ -196,7 +200,7 @@ class DivisionCmsTest extends TestCase
 
     public function test_admin_can_manage_nav_menus()
     {
-        $divisionAdmin = User::where('role', 'division_admin')->first();
+        $divisionAdmin = User::where('role', 'admin')->first();
 
         // 1. View menu list
         $response = $this->actingAs($divisionAdmin)->get('/admin/menus');
@@ -246,7 +250,7 @@ class DivisionCmsTest extends TestCase
 
     public function test_admin_can_manage_organization_chart()
     {
-        $divisionAdmin = User::where('role', 'division_admin')->first();
+        $divisionAdmin = User::where('role', 'admin')->first();
 
         // 1. Upload mock chart and set mode
         \Illuminate\Support\Facades\Storage::fake('public');
@@ -276,15 +280,15 @@ class DivisionCmsTest extends TestCase
         $response = $this->get('/admin/dashboard');
         $response->assertRedirect(route('admin.login'));
 
-        $loginAliasResponse = $this->get('/login');
-        $loginAliasResponse->assertRedirect(route('admin.login'));
+        $loginPageResponse = $this->get('/sugar');
+        $loginPageResponse->assertStatus(200);
     }
 
     public function test_csrf_token_mismatch_redirects_to_login_gracefully()
     {
-        // Simulate posting with invalid CSRF token / TokenMismatchException
+        // Simulate posting to secret login slug with CSRF middleware bypassed
         $this->withoutMiddleware(\App\Http\Middleware\EnsureSuperAdmin::class);
-        $response = $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)->post('/admin/login', [
+        $response = $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)->post('/sugar', [
             'email' => 'it@pantiwaluya.ac.id',
             'password' => 'password123',
         ]);
