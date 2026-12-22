@@ -39,7 +39,7 @@ class CarouselController extends Controller
             
         $validated['image_path'] = \App\Services\ImageService::uploadAndOptimize($request->file('image'), 'carousels', 1920, 85);
         $validated['is_active'] = $request->has('is_active');
-        $validated['order_index'] = $request->input('order_index', 0);
+        $validated['order_index'] = (int) ($request->input('order_index') ?? 0);
 
         Carousel::create($validated);
 
@@ -69,7 +69,7 @@ class CarouselController extends Controller
             : (!empty($request->input('title')) || !empty($request->input('subtitle')));
             
         $validated['is_active'] = $request->has('is_active');
-        $validated['order_index'] = $request->input('order_index', 0);
+        $validated['order_index'] = (int) ($request->input('order_index') ?? 0);
 
         if ($request->hasFile('image')) {
             if ($carousel->image_path && !str_starts_with($carousel->image_path, 'http')) {

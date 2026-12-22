@@ -27,7 +27,7 @@ class HomeController extends Controller
         $latestPosts = Post::published()->latest('published_at')->take(6)->get();
         $upcomingEvents = Event::upcoming()->take(3)->get();
         $services = Service::active()->take(6)->get();
-        $teamMembers = TeamMember::orderBy('order_index', 'asc')->take(4)->get();
+        $teamMembers = TeamMember::active()->ordered()->take(4)->get();
         $latestDocuments = Document::published()->latest()->take(5)->get();
         $galleries = Gallery::latest()->take(6)->get();
 
@@ -108,7 +108,7 @@ class HomeController extends Controller
             return redirect()->route('home');
         }
 
-        $service = Service::where('slug', $slug)->firstOrFail();
+        $service = Service::active()->where('slug', $slug)->firstOrFail();
         $otherServices = Service::active()->where('id', '!=', $service->id)->take(4)->get();
         return view('frontend.services.show', compact('service', 'otherServices'));
     }
@@ -221,7 +221,7 @@ class HomeController extends Controller
      */
     public function downloadDocument($id)
     {
-        $document = Document::findOrFail($id);
+        $document = Document::published()->findOrFail($id);
         $document->increment('downloads_count');
 
         if (Storage::disk('public')->exists($document->file_path)) {

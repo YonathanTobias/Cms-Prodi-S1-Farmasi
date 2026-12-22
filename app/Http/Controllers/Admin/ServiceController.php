@@ -48,9 +48,9 @@ class ServiceController extends Controller
             'is_active' => 'boolean',
         ]);
 
-        $validated['slug'] = Str::slug($validated['title']);
+        $validated['slug'] = $this->generateUniqueSlug($validated['title']);
         $validated['is_active'] = $request->has('is_active');
-        $validated['order_index'] = $request->input('order_index', 0);
+        $validated['order_index'] = (int) ($request->input('order_index') ?? 0);
 
         Service::create($validated);
 
@@ -76,9 +76,9 @@ class ServiceController extends Controller
             'is_active' => 'boolean',
         ]);
 
-        $validated['slug'] = Str::slug($validated['title']);
+        $validated['slug'] = $this->generateUniqueSlug($validated['title'], $service->id);
         $validated['is_active'] = $request->has('is_active');
-        $validated['order_index'] = $request->input('order_index', 0);
+        $validated['order_index'] = (int) ($request->input('order_index') ?? 0);
 
         $service->update($validated);
 
@@ -89,5 +89,22 @@ class ServiceController extends Controller
     {
         $service->delete();
         return back()->with('success', 'Layanan berhasil dihapus.');
+    }
+
+    private function generateUniqueSlug(string $title, ?int $ignoreId = null): string
+    {
+        $baseSlug = Str::slug($title) ?: 'layanan';
+        $slug = $baseSlug;
+        $counter = 1;
+
+        while (
+            Service::where('slug', $slug)
+                ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+                ->exists()
+        ) {
+            $slug = $baseSlug . '-' . $counter++;
+        }
+
+        return $slug;
     }
 }

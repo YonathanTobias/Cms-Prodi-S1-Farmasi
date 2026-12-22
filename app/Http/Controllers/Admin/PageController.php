@@ -35,9 +35,9 @@ class PageController extends Controller
             'order_index' => 'nullable|integer',
         ]);
 
-        $validated['slug'] = Str::slug($validated['title']);
+        $validated['slug'] = $this->generateUniqueSlug($validated['title']);
         $validated['is_published'] = $request->has('is_published');
-        $validated['order_index'] = $request->input('order_index', 0);
+        $validated['order_index'] = (int) ($request->input('order_index') ?? 0);
         $validated['content'] = $validated['content'] ?? '';
 
         if ($layoutType === 'blocks' && !empty($request->input('blocks_json'))) {
@@ -75,9 +75,9 @@ class PageController extends Controller
             'order_index' => 'nullable|integer',
         ]);
 
-        $validated['slug'] = Str::slug($validated['title']);
+        $validated['slug'] = $this->generateUniqueSlug($validated['title'], $page->id);
         $validated['is_published'] = $request->has('is_published');
-        $validated['order_index'] = $request->input('order_index', 0);
+        $validated['order_index'] = (int) ($request->input('order_index') ?? 0);
         $validated['content'] = $validated['content'] ?? '';
 
         if ($layoutType === 'blocks' && !empty($request->input('blocks_json'))) {
@@ -173,6 +173,23 @@ class PageController extends Controller
         $page->delete();
 
         return back()->with('success', 'Halaman kustom berhasil dihapus.');
+    }
+
+    private function generateUniqueSlug(string $title, ?int $ignoreId = null): string
+    {
+        $baseSlug = Str::slug($title) ?: 'halaman';
+        $slug = $baseSlug;
+        $counter = 1;
+
+        while (
+            Page::where('slug', $slug)
+                ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+                ->exists()
+        ) {
+            $slug = $baseSlug . '-' . $counter++;
+        }
+
+        return $slug;
     }
 }
 

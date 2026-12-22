@@ -52,7 +52,7 @@ Route::get('/halaman/{slug}', [HomeController::class, 'page'])->name('page');
 
 // Contact & Message
 Route::get('/kontak', [HomeController::class, 'contact'])->name('contact');
-Route::post('/kontak/kirim', [HomeController::class, 'sendMessage'])->name('contact.send');
+Route::post('/kontak/kirim', [HomeController::class, 'sendMessage'])->middleware('throttle:5,1')->name('contact.send');
 
 
 /*

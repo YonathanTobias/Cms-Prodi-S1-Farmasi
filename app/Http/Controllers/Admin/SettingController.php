@@ -64,7 +64,63 @@ class SettingController extends Controller
      */
     public function update(Request $request)
     {
-        $data = $request->except(['_token', 'logo', 'hero_image']);
+        $validated = $request->validate([
+            'logo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:3072',
+            'hero_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'division_type' => 'nullable|string|max:50',
+            'division_name' => 'nullable|string|max:255',
+            'division_short_name' => 'nullable|string|max:150',
+            'division_acronym' => 'nullable|string|max:50',
+            'division_icon' => 'nullable|string|max:100',
+            'division_tagline' => 'nullable|string|max:255',
+            'parent_institution' => 'nullable|string|max:255',
+            'prodi_degree' => 'nullable|string|max:255',
+            'prodi_accreditation' => 'nullable|string|max:255',
+            'prodi_graduate_profile' => 'nullable|string|max:1000',
+            'enable_services' => 'nullable|in:0,1',
+            'theme_primary_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'theme_secondary_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'theme_accent_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'hero_banner_title' => 'nullable|string|max:255',
+            'hero_banner_subtitle' => 'nullable|string|max:500',
+            'about_title' => 'nullable|string|max:255',
+            'about_description' => 'nullable|string',
+            'vision' => 'nullable|string',
+            'mission' => 'nullable|string',
+            'contact_email' => 'nullable|email|max:150',
+            'contact_phone' => 'nullable|string|max:50',
+            'contact_whatsapp' => 'nullable|string|max:30',
+            'enable_whatsapp_floating' => 'nullable|in:0,1',
+            'whatsapp_floating_message' => 'nullable|string|max:500',
+            'contact_room' => 'nullable|string|max:255',
+            'contact_address' => 'nullable|string|max:500',
+            'operating_hours' => 'nullable|string|max:255',
+            'google_maps_embed' => 'nullable|string|max:1000',
+            'social_instagram' => 'nullable|url|max:255',
+            'social_facebook' => 'nullable|url|max:255',
+            'social_youtube' => 'nullable|url|max:255',
+            'social_website' => 'nullable|url|max:255',
+            'stat_1_number' => 'nullable|string|max:50',
+            'stat_1_label' => 'nullable|string|max:100',
+            'stat_2_number' => 'nullable|string|max:50',
+            'stat_2_label' => 'nullable|string|max:100',
+            'stat_3_number' => 'nullable|string|max:50',
+            'stat_3_label' => 'nullable|string|max:100',
+            'stat_4_number' => 'nullable|string|max:50',
+            'stat_4_label' => 'nullable|string|max:100',
+            'info_box_icon' => 'nullable|string|max:100',
+            'info_box_title' => 'nullable|string|max:255',
+            'info_box_description' => 'nullable|string|max:1000',
+            'info_box_point_1' => 'nullable|string|max:150',
+            'info_box_point_2' => 'nullable|string|max:150',
+            'info_box_point_3' => 'nullable|string|max:150',
+            'info_box_point_4' => 'nullable|string|max:150',
+            'info_box_btn1_text' => 'nullable|string|max:100',
+            'info_box_btn1_link' => 'nullable|string|max:255',
+            'info_box_btn2_text' => 'nullable|string|max:100',
+            'info_box_btn2_link' => 'nullable|string|max:255',
+            'feature_page_builder_enabled' => 'nullable|in:0,1',
+        ]);
 
         // Handle file uploads (Logo & Hero Image) with Auto-Compression
         if ($request->hasFile('logo')) {
@@ -77,9 +133,16 @@ class SettingController extends Controller
             Setting::set('hero_image_url', $heroPath);
         }
 
-        // Save all text settings
-        foreach ($data as $key => $value) {
-            Setting::set($key, $value);
+        unset($validated['logo'], $validated['hero_image']);
+
+        // Only Super Admin may toggle experimental features
+        if (!auth()->user()?->isSuperAdmin()) {
+            unset($validated['feature_page_builder_enabled']);
+        }
+
+        // Save validated settings
+        foreach ($validated as $key => $value) {
+            Setting::set($key, $value ?? '');
         }
 
         Setting::clearCache();

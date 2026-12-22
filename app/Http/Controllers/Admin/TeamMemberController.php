@@ -109,7 +109,7 @@ class TeamMemberController extends Controller
             $validated['photo'] = \App\Services\ImageService::uploadAndOptimize($request->file('photo'), 'team', 800, 85);
         }
 
-        $validated['order_index'] = $request->input('order_index', 0);
+        $validated['order_index'] = (int) ($request->input('order_index') ?? 0);
         $validated['is_active'] = $request->has('is_active') ? (bool)$request->is_active : false;
 
         $team->update($validated);

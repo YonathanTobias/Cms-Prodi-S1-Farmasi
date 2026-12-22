@@ -38,7 +38,7 @@ class DocumentController extends Controller
             $rules['custom_file_type'] = 'nullable|string|max:20';
             $rules['custom_file_size'] = 'nullable|string|max:50';
         } else {
-            $rules['document_file'] = 'required|file|max:25600'; // max 25MB
+            $rules['document_file'] = 'required|file|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar|max:25600'; // max 25MB
         }
 
         $validated = $request->validate($rules);
@@ -84,7 +84,7 @@ class DocumentController extends Controller
             $rules['custom_file_type'] = 'nullable|string|max:20';
             $rules['custom_file_size'] = 'nullable|string|max:50';
         } else {
-            $rules['document_file'] = 'nullable|file|max:25600';
+            $rules['document_file'] = 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,zip,rar|max:25600';
         }
 
         $validated = $request->validate($rules);
@@ -118,7 +118,7 @@ class DocumentController extends Controller
 
     public function destroy(Document $document)
     {
-        if ($document->file_path && Storage::disk('public')->exists($document->file_path)) {
+        if ($document->file_path && !str_starts_with($document->file_path, 'http') && Storage::disk('public')->exists($document->file_path)) {
             Storage::disk('public')->delete($document->file_path);
         }
         $document->delete();

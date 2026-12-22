@@ -23,7 +23,7 @@ class CategoryController extends Controller
             'description' => 'nullable|string|max:255',
         ]);
 
-        $validated['slug'] = Str::slug($validated['name']);
+        $validated['slug'] = $this->generateUniqueSlug($validated['name']);
         Category::create($validated);
 
         return back()->with('success', 'Kategori baru berhasil dibuat.');
@@ -37,7 +37,7 @@ class CategoryController extends Controller
             'description' => 'nullable|string|max:255',
         ]);
 
-        $validated['slug'] = Str::slug($validated['name']);
+        $validated['slug'] = $this->generateUniqueSlug($validated['name'], $category->id);
         $category->update($validated);
 
         return back()->with('success', 'Kategori berhasil diperbarui.');
@@ -47,5 +47,22 @@ class CategoryController extends Controller
     {
         $category->delete();
         return back()->with('success', 'Kategori berhasil dihapus.');
+    }
+
+    private function generateUniqueSlug(string $name, ?int $ignoreId = null): string
+    {
+        $baseSlug = Str::slug($name) ?: 'kategori';
+        $slug = $baseSlug;
+        $counter = 1;
+
+        while (
+            Category::where('slug', $slug)
+                ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+                ->exists()
+        ) {
+            $slug = $baseSlug . '-' . $counter++;
+        }
+
+        return $slug;
     }
 }

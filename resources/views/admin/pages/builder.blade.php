@@ -778,7 +778,7 @@ box-shadow: 0 10px 25px rgba(0,0,0,0.3);" class="w-full bg-[#121417] border bord
                         editor.setStyle(@json($existingProject['styles']));
                     }
                 @elseif(!empty($existingHtml))
-                    editor.setComponents(`{!! addslashes($existingHtml) !!}`);
+                    editor.setComponents(@json($existingHtml));
                 @else
                     // Default template for empty page with Elementor look
                     editor.setComponents(`
